@@ -19,7 +19,7 @@ Then open http://localhost:5192. `npm test` runs the tests.
 1. `npx wrangler d1 create vaazhthukal` and put the id in `wrangler.jsonc`.
 2. `npx wrangler r2 bucket create vaazhthukal-cards`
 3. `npx wrangler d1 migrations apply DB --remote`
-4. Change the domains under `routes` in `wrangler.jsonc`, then `npm run deploy`.
+4. Change the domains under `routes` in `wrangler.jsonc`, change or remove the Umami analytics tag in `src/views.js`, then `npm run deploy`.
 5. `npx wrangler secret put SALT` with a long random value. It keeps report hashes private.
 
 A card is taken down after three different people report it. To take one down yourself:

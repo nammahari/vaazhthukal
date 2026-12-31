@@ -44,6 +44,7 @@ const page = ({ title, description, origin, path, image = `/og.png?v=${DRAWING}`
 	<link rel="icon" href="/icon.svg">
 	<style>${css}</style>
 	${script ? `<script type="module" src="/${script}.js"></script>` : ''}
+	<script defer src="https://cloud.umami.is/script.js" data-website-id="6181adb6-8892-4c56-8dcc-e14c2611d226" data-domains="vaazhthukal.com"></script>
 </head>
 <body>
 	<header class="top"><a class="name" href="/">${fruit}vaazhthukal</a>${action}</header>

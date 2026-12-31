@@ -5,7 +5,7 @@ const PER_PAGE = 40, HANDFUL = 30, MAX_BODY = 10 * 1024, REPORTS_TO_HIDE = 3;
 const ID_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
 const COUNTS = '(SELECT json_group_object(emoji, c) FROM (SELECT emoji, COUNT(*) AS c FROM reactions WHERE wish_id = wishes.id GROUP BY emoji)) AS reactions';
 const SAFETY = {
-	'content-security-policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+	'content-security-policy': "default-src 'self'; script-src 'self' https://cloud.umami.is; connect-src 'self' https://gateway.umami.is; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 	'x-content-type-options': 'nosniff',
 	'referrer-policy': 'strict-origin-when-cross-origin',
 };
