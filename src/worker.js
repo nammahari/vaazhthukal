@@ -35,6 +35,7 @@ export default {
 		}
 		res = new Response(res.body, res);
 		for (const [name, value] of Object.entries(SAFETY)) res.headers.set(name, value);
+		if (res.headers.get('cache-control')?.includes('s-maxage')) res.headers.set('cache-control', 'no-cache');
 		return res;
 	},
 };
