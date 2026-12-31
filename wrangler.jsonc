@@ -1,0 +1,19 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "vaazhthukal",
+	"main": "src/worker.js",
+	"compatibility_date": "2026-12-18",
+	"workers_dev": false,
+	"preview_urls": false,
+	"routes": [
+		{ "pattern": "vaazhthukal.com/*", "zone_name": "vaazhthukal.com" },
+		{ "pattern": "www.vaazhthukal.com", "custom_domain": true }
+	],
+	"assets": { "directory": "public", "binding": "ASSETS" },
+	"rules": [{ "type": "Text", "globs": ["**/*.css"], "fallthrough": true }],
+	"d1_databases": [{ "binding": "DB", "database_name": "vaazhthukal", "database_id": "3c22f55d-c01b-488e-92d2-05a7fc1260aa", "migrations_dir": "migrations" }],
+	"r2_buckets": [{ "binding": "CARDS", "bucket_name": "vaazhthukal-cards" }],
+	"browser": { "binding": "BROWSER" },
+	"ratelimits": [{ "name": "LIMIT", "namespace_id": "5192", "simple": { "limit": 4, "period": 60 } }],
+	"observability": { "enabled": true, "traces": { "enabled": true } }
+}
