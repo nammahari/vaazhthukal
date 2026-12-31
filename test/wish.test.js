@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanWish, leaf, problem, shorten, size } from '../src/wish.js';
+import { size } from '../public/common.js';
+import { cleanWish, look, problem, REACTIONS, shorten } from '../src/wish.js';
 
 const wish = fields => cleanWish(new Map(Object.entries(fields)));
 
@@ -28,8 +29,13 @@ test('says what is wrong', () => {
 
 test('shortens without cutting an emoji in half', () => assert.equal(shorten('🎉🎉🎉🎉', 3), '🎉🎉…'));
 
-test('a wish keeps its leaf and size', () => {
-	assert.deepEqual(leaf('treeaaa2'), leaf('treeaaa2'));
-	assert.equal(size('Rest counts.'), 'xl');
-	assert.equal(size('x'.repeat(600)), 's');
+test('a wish keeps its card and size', () => {
+	assert.deepEqual(look('treeaaa2'), look('treeaaa2'));
+	assert.deepEqual([12, 100, 200, 600].map(size), ['xl', 'l', 'm', 's']);
 });
+
+test('a mango never lands on a mango card', () => {
+	for (let i = 0; i < 50; i++) assert.notEqual(look(`tree${i}`, 'mango').art, 'mango');
+});
+
+test('reactions are only the kind ones', () => assert.deepEqual(Object.keys(REACTIONS), ['❤️', '🤗', '👏', '🙏', '🎉']));

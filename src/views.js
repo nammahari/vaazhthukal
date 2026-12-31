@@ -1,128 +1,131 @@
-import { randomName } from '../public/names.js';
+import { randomName, size } from '../public/common.js';
+import { ART, fruit } from './art.js';
 import css from './style.css';
-import { fruit, tree } from './tree.js';
-import { leaf, MAX_NAME, MAX_TEXT, oneLine, shorten, size } from './wish.js';
+import { look, MAX_NAME, MAX_TEXT, oneLine, REACTIONS, shorten } from './wish.js';
 
-const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const day = iso => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' }).format(new Date(iso));
+export const DRAWING = 3;
+export const pictureOf = id => `/w/${id}.png?v=${DRAWING}`;
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = s => String(s).replace(/[&<>"']/g, c => ESCAPES[c]);
 const by = w => `A wish from ${w.name}`;
+const dots = places => places.map(x => `<a class="dot" href="/random" rel="nofollow" style="left:${x}%" aria-label="Open a card">${fruit}</a>`).join('');
 
-function page({ title, description, url, path = '', image = '/og.png', robots, body }) {
-	const origin = url?.origin ?? '';
-	return `<!doctype html>
+const footer = `<footer class="end">
+	<h2>Your turn.</h2>
+	<p>Leave one good word for whoever opens this next.</p>
+	<a class="button" href="/write">Write one</a>
+	<div class="word wide">${dots([32.5, 45.5, 90.4])}</div>
+	<div class="word one">${dots([63.7, 89])}</div>
+	<div class="word two">${dots([80.4])}</div>
+	<p class="by"><a href="https://nammahari.com">Made by Hari</a></p>
+</footer>`;
+
+const meta = ({ title, description, link, image }) => `<meta name="description" content="${esc(description)}">
+	<link rel="canonical" href="${esc(link)}">
+	<meta property="og:site_name" content="vaazhthukal">
+	<meta property="og:type" content="website">
+	<meta property="og:url" content="${esc(link)}">
+	<meta property="og:title" content="${esc(title)}">
+	<meta property="og:description" content="${esc(description)}">
+	<meta property="og:image" content="${esc(image)}">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta name="twitter:card" content="summary_large_image">`;
+
+const page = ({ title, description, origin, path, image = `/og.png?v=${DRAWING}`, script, body, action = '<a class="button" href="/write">Write one</a>', end = footer }) => `<!doctype html>
 <html lang="en">
 <head>
 	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 	<title>${esc(title)}</title>
-	${robots ? `<meta name="robots" content="${robots}">` : ''}
-	${url ? `<meta name="description" content="${esc(description)}">
-	<link rel="canonical" href="${esc(origin + path)}">
-	<meta property="og:site_name" content="vaazhthukal">
-	<meta property="og:type" content="website">
-	<meta property="og:url" content="${esc(origin + path)}">
-	<meta property="og:title" content="${esc(title)}">
-	<meta property="og:description" content="${esc(description)}">
-	<meta property="og:image" content="${esc(origin + image)}">
-	<meta property="og:image:width" content="1200">
-	<meta property="og:image:height" content="630">
-	<meta name="twitter:card" content="summary_large_image">` : ''}
+	${origin ? meta({ title, description, link: origin + path, image: origin + image }) : '<meta name="robots" content="noindex">'}
 	<link rel="preload" href="/fonts/arima.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="icon" href="/icon.svg">
 	<style>${css}</style>
-	<script type="module" src="/site.js"></script>
+	${script ? `<script type="module" src="/${script}.js"></script>` : ''}
 </head>
 <body>
-	<header class="top"><a class="name" href="/">${fruit}vaazhthukal</a></header>
+	<header class="top"><a class="name" href="/">${fruit}vaazhthukal</a>${action}</header>
 	<main>${body}</main>
-	<footer class="end">
-		<p>Something unkind on the tree? Open it and press Report.</p>
-		<p><a href="https://nammahari.com">Made by Hari</a></p>
-		<p class="huge" lang="ta">வாழ்த்துகள்</p>
-	</footer>
+	${end}
 </body>
 </html>`;
+
+function card(w, { tag = 'article', tone, link, inert, note = '' } = {}) {
+	const { tone: colour, art } = look(w.id, tone);
+	const words = link ? `<a href="/w/${w.id}" class="words" dir="auto">${esc(w.text)}</a>` : `<p class="words" dir="auto">${esc(w.text)}</p>`;
+	return `<${tag} class="card ${size(w.text.length)}" data-id="${w.id}" data-tone="${colour}" data-reactions="${esc(JSON.stringify(w.reactions))}"${inert ? ' inert' : ''}>${ART[art]}${words}<p class="who"><span dir="auto">${esc(w.name)}</span>${note}</p></${tag}>`;
 }
 
-const composer = (draft, error) => `<form class="write" method="post" action="/wish">
-	<label for="text">Leave a good word for whoever comes next</label>
-	<textarea id="text" name="text" required maxlength="${MAX_TEXT}" placeholder="You’ve come further than you think…"${error ? ' aria-describedby="error" aria-invalid="true" autofocus' : ''}>${esc(draft?.text ? `\n${draft.text}` : '')}</textarea>
-	<p class="error" id="error" role="alert">${esc(error ?? '')}</p>
-	<p class="left" id="left" role="status"></p>
-	<input class="sr" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-	<div class="row">
-		<div class="from"><label for="name">from</label><input id="name" name="name" maxlength="${MAX_NAME}" autocomplete="off" placeholder="${esc(randomName())}" value="${esc(draft?.name ?? '')}"><button type="button" id="rename" aria-label="Another name" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6M3.5 9a9 9 0 0 1 14.9-3.4L23 10M1 14l4.6 4.4A9 9 0 0 0 20.5 15"/></svg></button></div>
-		<button class="button">Hang it up</button>
+function warmth(counts) {
+	const given = Object.keys(REACTIONS).filter(e => counts[e]).sort((a, b) => counts[b] - counts[a]);
+	if (!given.length) return '';
+	const total = given.reduce((sum, e) => sum + counts[e], 0);
+	return `<span class="warmth" aria-label="${total} ${total === 1 ? 'reaction' : 'reactions'}">${given.slice(0, 3).join('')} ${total}</span>`;
+}
+
+const reaction = ([emoji, label]) => `<button type="button" data-emoji="${emoji}" aria-label="${label}" aria-pressed="false" disabled><span class="emoji" aria-hidden="true">${emoji}</span><span class="count"></span></button>`;
+
+function table([top, ...others]) {
+	const tones = ['mango', 'pale', 'green', 'deep'].filter(t => t !== look(top.id).tone);
+	return `<section class="table" aria-label="A wish for you">
+	<div class="deck" id="deck">${card(top)}${others.map((w, i) => card(w, { tone: tones[i], inert: true })).join('')}</div>
+	<p class="sr" id="read" role="status"></p>
+	<div class="acts">
+		<div class="react" id="react" role="group" aria-label="React to this wish">${Object.entries(REACTIONS).map(reaction).join('')}</div>
+		<div class="go"><button class="button soft" type="button" id="share" hidden>Share</button><a class="button" id="next" href="/random" rel="nofollow">Next</a></div>
 	</div>
-</form>`;
+	<div class="small"><button type="button" class="quiet" id="back" hidden>Bring the last one back</button><form method="post" action="/w/${top.id}/report" id="report"><button class="quiet">Report</button></form></div>
+</section>`;
+}
 
-const card = w => {
-	const { shape, tone } = leaf(w.id);
-	return `<li class="leaf ${shape} ${tone} ${size(w.text)}" style="view-transition-name:w-${w.id}">
-	<a href="/w/${w.id}" class="words" dir="auto">${esc(w.text)}</a>
-	<div class="who"><span dir="auto">${esc(w.name)}</span><button type="button" data-share="/w/${w.id}" hidden>Share</button></div>
-</li>`;
-};
+export const cards = wishes => wishes.map(w => card(w)).join('');
 
-// Filled in by site.js. Without scripts the shake button is a plain link to a random wish.
-const popup = `<dialog id="picked" aria-label="A wish for you">
-	<button type="button" class="close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-	<div class="inside" aria-live="polite"><p class="words" dir="auto"></p><p class="who"><span dir="auto"></span></p></div>
-	<div class="acts"><button type="button" class="button" id="again">Another one</button><button type="button" id="send" data-share="">Share</button></div>
-</dialog>`;
-
-export function wall({ wishes, url, older, first, draft, error }) {
+export function home({ deck, wishes, origin, older }) {
+	const line = deck.length ? 'Good words from strangers. Take one.' : wishes.length ? 'Older cards' : 'No cards yet. Write the first one.';
 	return page({
 		title: 'vaazhthukal. Take a good word, leave one too.',
-		description: 'A tree full of good wishes from strangers. Shake it when you need one. No login, no real name.',
-		url, path: '/',
-		body: `${first ? `<div class="hero">
-		<div class="hello">
-			<h1>Take a good word. Leave one too.</h1>
-			<p>Vaazhthukal is Tamil for good wishes. Strangers hang them here. No login, no real name.</p>
-		</div>
-		<div class="shake">${tree}<a class="button" id="shake" href="/random" rel="nofollow">Shake the tree</a></div>
-		${composer(draft, error)}
-	</div>${popup}` : '<h1 class="sr">Older wishes</h1>'}
-	${wishes.length ? `<ul class="wall">${wishes.map(card).join('')}</ul>` : error ? '' : `<p class="empty">${first ? 'The tree is bare. Hang the first one.' : 'That’s all of them.'}</p>`}
-	${older ? `<p class="more"><a class="button" href="/?before=${older}">Older wishes</a></p>` : ''}`,
+		description: 'Good words from strangers. Read a card, share it, or write one. No login, no real name.',
+		origin, path: '/', script: deck.length && 'deck',
+		body: `<h1 class="line">${line}</h1>
+	${deck.length ? table(deck) : ''}
+	${wishes.length ? `<ul class="wall" aria-label="All cards">${wishes.map(w => card(w, { tag: 'li', link: true, note: warmth(w.reactions) })).join('')}</ul>` : ''}
+	${older ? `<p class="more"><a class="button soft" href="/?before=${older}">Older cards</a></p>` : ''}`,
 	});
 }
 
-export function wish(w, url) {
-	const fresh = url.searchParams.has('new'), reported = url.searchParams.has('reported');
-	const path = `/w/${w.id}`;
-	return page({
-		title: by(w), description: shorten(w.text, 160), url, path, image: `${path}.png`,
-		body: `<div class="one">
-		${fresh ? '<div class="done"><h1>It’s on the tree.</h1><p>Someone will shake it loose on a day they need it. Keep the link if you want to find it again.</p></div>' : `<h1 class="sr">${esc(by(w))}</h1>`}
-		<article class="ripe ${size(w.text)}" style="view-transition-name:w-${w.id}">
-			<p class="words" dir="auto">${esc(w.text)}</p>
-			<p class="who"><span dir="auto">${esc(w.name)}</span><time datetime="${w.created_at}">${day(w.created_at)}</time></p>
-		</article>
-		<div class="acts">
-			<button class="button" type="button" data-share="${path}" hidden>Share</button>
-			<a href="https://wa.me/?text=${encodeURIComponent(url.origin + path)}" rel="noopener" target="_blank">WhatsApp</a>
-			<a href="/random" rel="nofollow">Another one</a>
-			<a href="/">${fresh ? 'Back to the tree' : 'Leave your own'}</a>
-			<form method="post" action="${path}/report"><button${reported ? ' disabled' : ''}>${reported ? 'Reported, thanks' : 'Report'}</button></form>
-		</div>
-	</div>`,
-	});
-}
+export const wish = (deck, origin, line = 'Someone wanted you to read this.') => page({
+	title: by(deck[0]), description: shorten(deck[0].text, 160),
+	origin, path: `/w/${deck[0].id}`, image: pictureOf(deck[0].id), script: 'deck',
+	body: `<h1 class="line">${line}</h1>${table(deck)}`,
+});
 
-// The picture that goes out with a shared link.
+export const write = (origin, { text = '', name = '' } = {}, error = '') => page({
+	title: 'Write a card', description: 'Leave one good word for a stranger. No login, no real name.',
+	origin, path: '/write', script: 'write', action: '<a class="quiet" href="/">Close</a>', end: '',
+	body: `<form class="table write" method="post" action="/wish">
+		<h1 class="line"><label for="text">Write to whoever opens this next.</label></h1>
+		<div class="card l" data-tone="mango">${ART.leaves}
+			<textarea class="words" id="text" name="text" required autofocus maxlength="${MAX_TEXT}" placeholder="You’ve come further than you think…"${error && ' aria-describedby="error" aria-invalid="true"'}>
+${esc(text)}</textarea>
+			<div class="who"><label for="name">from</label><input id="name" name="name" maxlength="${MAX_NAME}" autocomplete="off" placeholder="${esc(randomName())}" value="${esc(name)}"></div>
+		</div>
+		<input class="sr" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+		<div class="acts"><div><p class="error" id="error" role="alert">${esc(error)}</p><p id="left" role="status"></p></div><button class="button">Post it</button></div>
+	</form>`,
+});
+
 export const picture = w => `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(by(w))}</title><style>${css}</style></head>
-<body class="picture ${size(w.text)}">
-	${tree}
-	<div class="ripe"><p class="words" dir="auto">${esc(oneLine(w.text))}</p></div>
-	<p class="who"><span dir="auto">${esc(w.name)}</span><b>${fruit}vaazhthukal.com</b></p>
+<body class="picture">
+	${card({ ...w, text: oneLine(w.text) })}
+	<p class="name">${fruit}vaazhthukal.com</p>
 </body>
 </html>`;
 
 export const oops = (title, words) => page({
-	title, robots: 'noindex',
-	body: `<div class="one done"><h1>${esc(title)}</h1><p>${esc(words)}</p><p><a class="button" href="/">Back to the tree</a></p></div>`,
+	title,
+	body: `<div class="oops"><h1>${esc(title)}</h1><p>${esc(words)}</p><p><a class="button" href="/">See the cards</a></p></div>`,
 });

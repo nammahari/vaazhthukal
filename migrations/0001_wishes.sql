@@ -8,7 +8,6 @@ CREATE TABLE wishes (
 );
 CREATE INDEX wishes_wall ON wishes (n) WHERE hidden = 0;
 
--- `who` is a salted hash, only there so one person can't report a wish twice.
 CREATE TABLE reports (
 	wish_id TEXT NOT NULL,
 	who TEXT NOT NULL,

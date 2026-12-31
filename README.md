@@ -1,6 +1,6 @@
 # vaazhthukal
 
-A tree full of good wishes from strangers. Shake it and one falls. Leave one for whoever comes next.
+A stack of cards with good words from strangers. Read one, share it, write one for whoever comes next.
 No login, no real name. Runs on a single Cloudflare Worker with D1, R2 and Browser Rendering.
 
 ## Run it
@@ -22,12 +22,30 @@ Then open http://localhost:5192. `npm test` runs the tests.
 4. Change the domains under `routes` in `wrangler.jsonc`, then `npm run deploy`.
 5. `npx wrangler secret put SALT` with a long random value. It keeps report hashes private.
 
-A wish comes off the tree after three different people report it. To take one down yourself:
+A card is taken down after three different people report it. To take one down yourself:
 
 ```bash
 npx wrangler d1 execute DB --remote --command "UPDATE wishes SET hidden = 1 WHERE id = 'the-id'"
 ```
 
+## How it is put together
+
+| File | Job |
+| --- | --- |
+| `src/worker.js` | Routes, database, share pictures |
+| `src/views.js` | All HTML, drawn on the server |
+| `src/wish.js` | Cleaning and checking what people write, and how each card looks |
+| `src/art.js`, `src/style.css` | Drawings and styles |
+| `public/deck.js` | Flicking through cards, reactions, sharing |
+| `public/write.js` | The card you write on |
+
+Reading, writing and reporting work without JavaScript. There are no runtime dependencies.
+
+- When the look of a card changes, raise `DRAWING` in `src/views.js` so chat apps fetch new pictures.
+- Reports and reactions store only salted hashes, never an address or a browser id.
+- Reactions are limited to ones that can't be used to mock somebody.
+- Links and phone numbers are refused. Bare `.in` and `.me` are allowed because "rest.In time" is usually a missing space.
+
 ## Licence
 
-MIT. The fonts, Arima and Geist, are under the SIL Open Font License.
+[MIT](LICENSE). The fonts, Arima and Geist, are under the SIL Open Font License.

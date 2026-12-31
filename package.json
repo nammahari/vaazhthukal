@@ -1,5 +1,8 @@
 {
 	"name": "vaazhthukal",
+	"description": "A stack of cards with good words from strangers",
+	"homepage": "https://vaazhthukal.com",
+	"repository": "github:nammahari/vaazhthukal",
 	"private": true,
 	"type": "module",
 	"license": "MIT",

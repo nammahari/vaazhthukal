@@ -1,4 +1,3 @@
--- The tree needs some fruit on day one. These are signed by the tree or by whoever really said them, never by a made-up visitor.
 INSERT INTO wishes (id, text, name, created_at) VALUES
 ('treeaaa2', 'You don’t have to finish it today. You only have to not give up on it today.', 'The tree', '2027-01-01T03:30:00Z'),
 ('treeaaa3', 'வெள்ளத் தனைய மலர்நீட்டம் மாந்தர்தம்
