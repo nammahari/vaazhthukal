@@ -18,7 +18,7 @@ const footer = `<footer class="end">
 	<div class="word wide">${dots([32.5, 45.5, 90.4])}</div>
 	<div class="word one">${dots([63.7, 89])}</div>
 	<div class="word two">${dots([80.4])}</div>
-	<p class="by"><a href="https://nammahari.com">Made by Hari</a></p>
+	<p class="by">Made by <a href="https://nammahari.com">Hari</a></p>
 </footer>`;
 
 const meta = ({ title, description, link, image }) => `<meta name="description" content="${esc(description)}">
