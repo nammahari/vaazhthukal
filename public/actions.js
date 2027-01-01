@@ -1,7 +1,5 @@
 export const SPRING = 'cubic-bezier(.3, 1.3, .5, 1)';
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
-export const $ = id => document.getElementById(id);
-export const top = () => $('deck').firstElementChild;
 export const move = (el, transform, duration, easing) => still.matches ? null : el.animate({ transform }, { duration, easing });
 
 const busy = new Set(), latest = new Map();
@@ -91,11 +89,11 @@ export function actions(root, current, changed = () => {}) {
 		}
 	}
 
-	share.addEventListener('click', send);
+	share?.addEventListener('click', send);
 	box.addEventListener('click', e => {
 		const button = e.target.closest('button');
 		if (button) react(button);
 	});
-	share.hidden = false;
+	if (share) share.hidden = false;
 	return paint;
 }

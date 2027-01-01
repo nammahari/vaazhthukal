@@ -112,19 +112,14 @@ async function random({ env }) {
 	return new Response(null, { status: 302, headers: { location: w ? `/w/${w.id}` : '/', 'cache-control': 'no-store' } });
 }
 
-function noteLine(params) {
-	if (params.has('new')) return 'Your note is ready. Now send it.';
-	if (params.has('reported')) return 'Reported. Thank you for looking out.';
-}
-
 async function wish({ env, url }, id) {
 	const w = await find(env, id);
 	if (!w) return missing();
-	if (isNote(id)) return html(views.note(w, url.origin, noteLine(url.searchParams)), 200, 60);
-	const others = (await handful(env, 5)).filter(o => o.id !== id).slice(0, 2);
-	const line = url.searchParams.has('new') ? 'It’s up. Now send it to someone.'
-		: url.searchParams.has('reported') ? 'Reported. Thank you for looking out.' : undefined;
-	return html(views.wish([w, ...others], url.origin, line), 200, 60);
+	const secret = isNote(id), sender = url.searchParams.has('new');
+	const line = url.searchParams.has('reported') ? 'Reported. Thank you for looking out.'
+		: sender ? secret ? 'Your note is ready. Now send it.' : 'It’s up. Now send it to someone.'
+		: secret ? 'Someone wrote this for you.' : 'Someone wanted you to read this.';
+	return html(views.shared(w, { origin: url.origin, secret, line, sender }), 200, 60);
 }
 
 async function card({ env }, id) {
@@ -206,7 +201,7 @@ async function image(c, id) {
 
 async function draw({ env, url }, id) {
 	const res = await env.BROWSER.quickAction('screenshot', {
-		url: `${url.origin}/w/${id}/card`,
+		url: `${url.origin}/w/${id}/card?v=${views.DRAWING}`,
 		viewport: { width: 1200, height: 630 },
 		gotoOptions: { waitUntil: 'networkidle0', timeout: 15000 },
 	});

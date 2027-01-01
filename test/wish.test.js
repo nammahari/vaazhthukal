@@ -3,7 +3,7 @@ import test from 'node:test';
 import { size } from '../public/common.js';
 import { REACTIONS, warmth } from '../public/common.js';
 import { ART } from '../src/art.js';
-import { cleanWish, DESIGNS, FIRST_DESIGN, look, problem, shorten } from '../src/wish.js';
+import { cleanWish, DESIGNS, FIRST_DESIGN, keepEmoji, look, problem, shorten } from '../src/wish.js';
 
 const wish = fields => cleanWish(new Map(Object.entries(fields)));
 
@@ -29,6 +29,10 @@ test('says what is wrong', () => {
 	assert.match(wrong('hi', 'cheap-pills.shop'), /links/);
 });
 
+test('keeps a closing emoji with the last word', () => {
+	assert.equal(keepEmoji('Happy New Year ❤️ 🎉'), 'Happy New Year\u00a0❤️\u00a0🎉');
+	assert.equal(keepEmoji('I ❤️ you, 1 2'), 'I ❤️ you, 1 2');
+});
 test('shortens without cutting an emoji in half', () => assert.equal(shorten('🎉🎉🎉🎉', 3), '🎉🎉…'));
 
 test('a wish keeps its card and size', () => {
@@ -37,7 +41,10 @@ test('a wish keeps its card and size', () => {
 });
 
 test('a mango never lands on a mango card', () => {
-	for (let i = 0; i < 50; i++) assert.notEqual(look({ id: `tree${i}` }, 'mango').art, 'mango');
+	for (let i = 0; i < 50; i++) {
+		const { tone, art } = look({ id: `tree${i}` });
+		assert.notEqual(tone, art);
+	}
 });
 
 test('reactions are only the kind ones', () => assert.deepEqual(Object.keys(REACTIONS), ['❤️', '🤗', '👏', '🙏', '🎉']));
@@ -45,7 +52,7 @@ test('reactions are only the kind ones', () => assert.deepEqual(Object.keys(REAC
 test('every design has a drawing', () => assert.deepEqual(Object.keys(DESIGNS).sort(), Object.keys(ART).sort()));
 
 test('a chosen design stays, a made-up one does not', () => {
-	assert.deepEqual(look({ id: 'treeaaa2', design: 'moon' }, 'pale'), { tone: 'deep', art: 'moon' });
+	assert.deepEqual(look({ id: 'treeaaa2', design: 'moon' }), { tone: 'deep', art: 'moon' });
 	assert.equal(wish({ text: 'hi', design: 'moon' }).design, 'moon');
 	assert.equal(wish({ text: 'hi', design: 'constructor' }).design, FIRST_DESIGN);
 });

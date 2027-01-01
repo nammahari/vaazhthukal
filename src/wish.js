@@ -34,17 +34,17 @@ export function problem({ text, name }) {
 }
 
 export const oneLine = text => text.replace(/\s+/g, ' ');
+export const keepEmoji = text => text.replace(/ (?=[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f ]+$)/gu, '\u00a0');
 
 export function shorten(text, max) {
 	const chars = Array.from(oneLine(text));
 	return chars.length > max ? `${chars.slice(0, max - 1).join('').trimEnd()}…` : chars.join('');
 }
 
-export function look({ id, design }, tone) {
+export function look({ id, design }) {
 	if (design) return { tone: DESIGNS[design][1], art: design };
 	let sum = 0;
 	for (const c of id) sum = (sum * 31 + c.charCodeAt(0)) % 997;
-	tone ??= TONES[sum % TONES.length];
-	const art = ARTS[sum % ARTS.length];
+	const tone = TONES[sum % TONES.length], art = ARTS[sum % ARTS.length];
 	return { tone, art: tone === art ? 'flower' : art };
 }

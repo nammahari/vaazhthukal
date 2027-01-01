@@ -1,6 +1,6 @@
-import { actions, top } from './actions.js';
+import { actions } from './actions.js';
 
-export const paint = actions(document.querySelector('.table'), top);
+const card = document.querySelector('.table .card');
 
+actions(document.querySelector('.table'), () => card)();
 history.replaceState(null, '', location.pathname);
-paint();

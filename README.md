@@ -1,6 +1,6 @@
 # vaazhthukal
 
-A stack of cards with good words from strangers. Read one, share it, write one for whoever comes next,
+A wall of cards with good words from strangers. Read one, share it, write one for whoever comes next,
 or send one person a private note.
 No login, no real name. Runs on a single Cloudflare Worker with D1, R2 and Browser Rendering.
 
@@ -38,9 +38,10 @@ npx wrangler d1 execute DB --remote --command "UPDATE wishes SET hidden = 1 WHER
 | `src/wish.js` | Cleaning and checking what people write, and how each card looks |
 | `src/art.js`, `src/style.css` | Drawings and styles |
 | `public/actions.js` | Reactions and sharing |
-| `public/card.js` | The card on the table |
-| `public/wall.js` | Opening a card from the wall without leaving the page |
-| `public/deck.js` | Flicking through cards |
+| `public/card.js` | The page people open from a shared link |
+| `public/mangoes.js` | The mangoes that dot the letters in the footer |
+| `public/picture.js` | Growing the words until they fill the share picture |
+| `public/wall.js` | Opening a card, or a random one, without leaving the page |
 | `public/write.js` | The card you write on, and picking its design |
 
 Reading, writing and reporting work without JavaScript. There are no runtime dependencies.
