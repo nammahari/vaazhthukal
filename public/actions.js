@@ -1,5 +1,6 @@
 export const SPRING = 'cubic-bezier(.3, 1.3, .5, 1)';
 export const still = matchMedia('(prefers-reduced-motion: reduce)');
+export const hasSheet = () => Boolean(navigator.share) && matchMedia('(pointer: coarse)').matches;
 export const move = (el, transform, duration, easing) => still.matches ? null : el.animate({ transform }, { duration, easing });
 
 const busy = new Set(), latest = new Map();
@@ -80,7 +81,7 @@ export function actions(root, current, changed = () => {}) {
 
 	async function send() {
 		const url = `${location.origin}/w/${current().dataset.id}`;
-		const sheet = navigator.share && matchMedia('(pointer: coarse)').matches;
+		const sheet = hasSheet();
 		try {
 			await (sheet ? navigator.share({ url }) : navigator.clipboard.writeText(url));
 			if (!sheet) say(share, 'Copied');

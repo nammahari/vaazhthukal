@@ -107,7 +107,7 @@ const HOME = {
 };
 const PAGES = {
 	post: { path: '/write', action: '/wish', title: 'Write a card', description: 'Leave one good word for a stranger. No login, no real name.', line: 'Write to whoever opens this next.', buttons: '<button class="button">Post it</button>' },
-	note: { path: '/note', action: '/note', title: 'Send a private note', description: 'Write a card for one person and send them the link. It never goes on the wall.', line: 'Write a private note. Only people with the link can see it.', from: 'your name', buttons: '<button class="button">Create</button>' },
+	note: { path: '/note', action: '/note', title: 'Send a private note', description: 'Write a card for one person and send them the link. It never goes on the wall.', line: 'Write a private note. Only people with the link can see it.', from: 'your name', buttons: '<button class="button">Share</button>' },
 };
 
 const composer = ({ path, action, line, from = randomName(), buttons }, { text = '', name = '', design = FIRST_DESIGN } = {}, error = '') => `<form class="table write${path ? '' : ' first'}${from === 'your name' ? ' note' : ''}" method="post" action="${action}">
