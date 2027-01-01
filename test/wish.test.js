@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { size } from '../public/common.js';
+import { REACTIONS, warmth } from '../public/common.js';
 import { ART } from '../src/art.js';
-import { cleanWish, DESIGNS, FIRST_DESIGN, look, problem, REACTIONS, shorten } from '../src/wish.js';
+import { cleanWish, DESIGNS, FIRST_DESIGN, look, problem, shorten } from '../src/wish.js';
 
 const wish = fields => cleanWish(new Map(Object.entries(fields)));
 
@@ -47,4 +48,10 @@ test('a chosen design stays, a made-up one does not', () => {
 	assert.deepEqual(look({ id: 'treeaaa2', design: 'moon' }, 'pale'), { tone: 'deep', art: 'moon' });
 	assert.equal(wish({ text: 'hi', design: 'moon' }).design, 'moon');
 	assert.equal(wish({ text: 'hi', design: 'constructor' }).design, FIRST_DESIGN);
+});
+
+test('a card shows its most given reactions first', () => {
+	assert.equal(warmth({}), '');
+	assert.equal(warmth({ '❤️': 0 }), '');
+	assert.match(warmth({ '❤️': 1, '🎉': 3 }), /"4 reactions">🎉❤️ 4</);
 });

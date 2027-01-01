@@ -1,4 +1,5 @@
-import { $, move, paint, say, SPRING, still, top } from './card.js';
+import { $, move, say, SPRING, still, top } from './actions.js';
+import { paint } from './card.js';
 
 const TONES = ['pale', 'mango', 'green', 'deep'];
 const deck = $('deck'), next = $('next'), back = $('back');
@@ -45,10 +46,9 @@ function show() {
 	[...deck.children].forEach((c, i) => { c.inert = i > 0; });
 	seen.add(id);
 	paint();
-	$('report').action = `/w/${id}/report`;
+	document.querySelector('.table .report').action = `/w/${id}/report`;
 	$('read').textContent = `${words} ${name}`;
 	back.hidden = !past.length;
-	if (location.pathname === '/') return;
 	history.replaceState(null, '', `/w/${id}`);
 	document.title = `A wish from ${name}`;
 }
@@ -158,7 +158,7 @@ back.addEventListener('click', () => {
 	if (back.hidden) next.focus({ preventScroll: true });
 });
 addEventListener('keydown', e => {
-	if (newTab(e) || e.altKey) return;
+	if (newTab(e) || e.altKey || document.querySelector('dialog[open]')) return;
 	if (e.key === 'ArrowRight') go();
 	if (e.key === 'ArrowLeft') recall();
 });

@@ -37,7 +37,9 @@ npx wrangler d1 execute DB --remote --command "UPDATE wishes SET hidden = 1 WHER
 | `src/views.js` | All HTML, drawn on the server |
 | `src/wish.js` | Cleaning and checking what people write, and how each card looks |
 | `src/art.js`, `src/style.css` | Drawings and styles |
-| `public/card.js` | Reactions and sharing |
+| `public/actions.js` | Reactions and sharing |
+| `public/card.js` | The card on the table |
+| `public/wall.js` | Opening a card from the wall without leaving the page |
 | `public/deck.js` | Flicking through cards |
 | `public/write.js` | The card you write on, and picking its design |
 

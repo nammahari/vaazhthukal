@@ -1,7 +1,7 @@
-import { randomName, size } from '../public/common.js';
+import { randomName, REACTIONS, size, warmth } from '../public/common.js';
 import { ART, fruit } from './art.js';
 import css from './style.css';
-import { DESIGNS, FIRST_DESIGN, look, MAX_NAME, MAX_TEXT, oneLine, REACTIONS, shorten } from './wish.js';
+import { DESIGNS, FIRST_DESIGN, look, MAX_NAME, MAX_TEXT, oneLine, shorten } from './wish.js';
 
 export const DRAWING = 3;
 export const pictureOf = id => `/w/${id}.png?v=${DRAWING}`;
@@ -33,7 +33,7 @@ const meta = ({ title, description, link, image }) => `<meta name="description" 
 	<meta property="og:image:height" content="630">
 	<meta name="twitter:card" content="summary_large_image">`;
 
-const page = ({ title, description, origin, path, image = `/og.png?v=${DRAWING}`, script, body, secret, action = '<a class="button" href="/write">Write one</a>', end = footer }) => `<!doctype html>
+const page = ({ title, description, origin, path, image = `/og.png?v=${DRAWING}`, scripts = [], body, secret, action = '<a class="button" href="/write">Write one</a>', end = footer }) => `<!doctype html>
 <html lang="en">
 <head>
 	<meta charset="utf-8">
@@ -44,7 +44,7 @@ const page = ({ title, description, origin, path, image = `/og.png?v=${DRAWING}`
 	<link rel="preload" href="/fonts/arima.woff2" as="font" type="font/woff2" crossorigin>
 	<link rel="icon" href="/icon.svg">
 	<style>${css}</style>
-	${script ? `<script type="module" src="/${script}.js"></script>` : ''}
+	${scripts.map(name => `<script type="module" src="/${name}.js"></script>`).join('')}
 	${secret ? '' : '<script defer src="https://cloud.umami.is/script.js" data-website-id="6181adb6-8892-4c56-8dcc-e14c2611d226" data-domains="vaazhthukal.com"></script>'}
 </head>
 <body>
@@ -60,17 +60,10 @@ function card(w, { tag = 'article', tone, link, inert, note = '' } = {}) {
 	return `<${tag} class="card ${size(w.text.length)}" data-id="${w.id}" data-tone="${colour}" data-reactions="${esc(JSON.stringify(w.reactions))}"${w.design ? '' : ' data-any'}${inert ? ' inert' : ''}>${ART[art]}${words}<p class="who"><span dir="auto">${esc(w.name)}</span>${note}</p></${tag}>`;
 }
 
-function warmth(counts) {
-	const given = Object.keys(REACTIONS).filter(e => counts[e]).sort((a, b) => counts[b] - counts[a]);
-	if (!given.length) return '';
-	const total = given.reduce((sum, e) => sum + counts[e], 0);
-	return `<span class="warmth" aria-label="${total} ${total === 1 ? 'reaction' : 'reactions'}">${given.slice(0, 3).join('')} ${total}</span>`;
-}
-
 const reaction = ([emoji, label]) => `<button type="button" data-emoji="${emoji}" aria-label="${label}" aria-pressed="false" disabled><span class="emoji" aria-hidden="true">${emoji}</span><span class="count"></span></button>`;
 
-const reactions = `<div class="react" id="react" role="group" aria-label="React to this card">${Object.entries(REACTIONS).map(reaction).join('')}</div>`;
-const report = id => `<form method="post" action="/w/${id}/report" id="report"><button class="quiet">Report</button></form>`;
+const reactions = `<div class="react" role="group" aria-label="React to this card">${Object.entries(REACTIONS).map(reaction).join('')}</div>`;
+const report = id => `<form method="post" action="/w/${id}/report" class="report"><button class="quiet">Report</button></form>`;
 
 function table([top, ...others]) {
 	const tones = ['mango', 'pale', 'green', 'deep'].filter(t => t !== look(top).tone);
@@ -79,43 +72,41 @@ function table([top, ...others]) {
 	<p class="sr" id="read" role="status"></p>
 	<div class="acts">
 		${reactions}
-		<div class="go"><button class="button soft" type="button" id="share" hidden>Share</button><a class="button" id="next" href="/random" rel="nofollow">Next</a></div>
+		<div class="go"><button class="button soft share" type="button" hidden>Share</button><a class="button" id="next" href="/random" rel="nofollow">Next</a></div>
 	</div>
 	<div class="small"><button type="button" class="quiet" id="back" hidden>Bring the last one back</button>${report(top.id)}</div>
 	<p class="private"><a class="button soft" href="/note">Send a private note</a></p>
 </section>`;
 }
 
-export const cards = wishes => wishes.map(w => card(w)).join('');
+const popup = `<dialog class="popup" aria-label="A card">
+	<div>
+		<div class="deck one-card"></div>
+		<div class="acts">
+			${reactions}
+			<div class="go"><button class="button share" type="button" hidden>Share</button><button class="button soft close" type="button">Close</button></div>
+		</div>
+		<div class="small">${report('')}</div>
+	</div>
+</dialog>`;
 
-export function home({ deck, wishes, origin, older }) {
-	const line = deck.length ? 'Good words from strangers. Take one.' : wishes.length ? 'Older cards' : 'No cards yet. Write the first one.';
-	return page({
-		title: 'vaazhthukal. Take a good word, leave one too.',
-		description: 'Good words from strangers. Read a card, share it, or write one. No login, no real name.',
-		origin, path: '/', script: deck.length && 'deck',
-		body: `<h1 class="line">${line}</h1>
-	${deck.length ? table(deck) : ''}
-	${wishes.length ? `<ul class="wall" aria-label="All cards">${wishes.map(w => card(w, { tag: 'li', link: true, note: warmth(w.reactions) })).join('')}</ul>` : ''}
-	${older ? `<p class="more"><a class="button soft" href="/?before=${older}">Older cards</a></p>` : ''}`,
-	});
-}
+export const cards = wishes => wishes.map(w => card(w)).join('');
 
 export const wish = (deck, origin, line = 'Someone wanted you to read this.') => page({
 	title: by(deck[0]), description: shorten(deck[0].text, 160),
-	origin, path: `/w/${deck[0].id}`, image: pictureOf(deck[0].id), script: 'deck',
+	origin, path: `/w/${deck[0].id}`, image: pictureOf(deck[0].id), scripts: ['deck'],
 	body: `<h1 class="line">${line}</h1>${table(deck)}`,
 });
 
 export const note = (w, origin, line) => page({
 	title: `A note from ${w.name}`, description: 'Someone wrote this for you.',
-	origin, path: `/w/${w.id}`, image: pictureOf(w.id), script: 'card', secret: true,
+	origin, path: `/w/${w.id}`, image: pictureOf(w.id), scripts: ['card'], secret: true,
 	body: `<h1 class="line">${line ?? 'Someone wrote this for you.'}</h1>
 	<section class="table" aria-label="A private note">
 		<div class="deck one-card" id="deck">${card(w)}</div>
 		<div class="acts">
 			${reactions}
-			<div class="go"><button class="button${line ? '' : ' soft'}" type="button" id="share" hidden>Share</button><a class="button${line ? ' soft' : ''}" href="/note">${line ? 'Write another' : 'Write one back'}</a></div>
+			<div class="go"><button class="button share${line ? '' : ' soft'}" type="button" hidden>Share</button><a class="button${line ? ' soft' : ''}" href="/note">${line ? 'Write another' : 'Write one back'}</a></div>
 		</div>
 		<div class="small">${report(w.id)}</div>
 	</section>`,
@@ -123,26 +114,47 @@ export const note = (w, origin, line) => page({
 
 const choice = picked => ([design, [label, tone]]) => `<label class="pick" data-tone="${tone}"><input class="sr" type="radio" name="design" value="${design}" aria-label="${label}"${design === picked ? ' checked' : ''}>${ART[design]}</label>`;
 
+const HOME = {
+	action: '/note', line: 'Write something good for someone.', from: 'your name',
+	buttons: '<button class="button soft">Send privately</button><button class="button" formaction="/wish">Post for everyone</button>',
+};
 const PAGES = {
-	post: { path: '/write', action: '/wish', title: 'Write a card', description: 'Leave one good word for a stranger. No login, no real name.', line: 'Write to whoever opens this next.', button: 'Post it' },
-	note: { path: '/note', action: '/note', title: 'Send a private note', description: 'Write a card for one person and send them the link. It never goes on the wall.', line: 'Write a private note. Only people with the link can see it.', button: 'Share' },
+	post: { path: '/write', action: '/wish', title: 'Write a card', description: 'Leave one good word for a stranger. No login, no real name.', line: 'Write to whoever opens this next.', buttons: '<button class="button">Post it</button>' },
+	note: { path: '/note', action: '/note', title: 'Send a private note', description: 'Write a card for one person and send them the link. It never goes on the wall.', line: 'Write a private note. Only people with the link can see it.', from: 'your name', buttons: '<button class="button">Share</button>' },
 };
 
-export function write(kind, origin, { text = '', name = '', design = FIRST_DESIGN } = {}, error = '') {
-	const { path, action, title, description, line, button } = PAGES[kind];
-	return page({
-		title, description, origin, path, script: 'write', action: '<a class="quiet" href="/">Close</a>', end: '',
-		body: `<form class="table write ${kind}" method="post" action="${action}">
+const composer = ({ path, action, line, from = randomName(), buttons }, { text = '', name = '', design = FIRST_DESIGN } = {}, error = '') => `<form class="table write${path ? '' : ' first'}${from === 'your name' ? ' note' : ''}" method="post" action="${action}">
 		<h1 class="line"><label for="text">${line}</label></h1>
 		<div class="card l" data-tone="${DESIGNS[design][1]}">${ART[design]}
-			<textarea class="words" id="text" name="text" required autofocus maxlength="${MAX_TEXT}" placeholder="You’ve come further than you think…"${error && ' aria-describedby="error" aria-invalid="true"'}>
+			<textarea class="words" id="text" name="text" required${path ? ' autofocus' : ''} maxlength="${MAX_TEXT}" placeholder="You’ve come further than you think…"${error && ' aria-describedby="error" aria-invalid="true"'}>
 ${esc(text)}</textarea>
-			<div class="who"><label for="name">from</label><input id="name" name="name" maxlength="${MAX_NAME}" autocomplete="off" placeholder="${kind === 'note' ? 'your name' : esc(randomName())}" value="${esc(name)}"></div>
+			<div class="who"><label for="name">from</label><input id="name" name="name" maxlength="${MAX_NAME}" autocomplete="off" placeholder="${esc(from)}" value="${esc(name)}"></div>
 		</div>
 		<fieldset class="picks"><legend class="sr">Choose a card</legend>${Object.entries(DESIGNS).map(choice(design)).join('')}</fieldset>
 		<input class="sr" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-		<div class="acts"><div><p class="error" id="error" role="alert">${esc(error)}</p><p id="left" role="status"></p></div><button class="button">${button}</button></div>
-	</form>`,
+		<div class="acts"><div><p class="error" id="error" role="alert">${esc(error)}</p><p id="left" role="status"></p></div>${path ? buttons : `<div class="go">${buttons}</div>`}</div>
+	</form>`;
+
+export function home({ wishes, origin, older, first }) {
+	const line = !first ? 'Older cards' : wishes.length ? 'Good words from strangers' : 'No cards yet. Write the first one.';
+	const heading = first ? 'h2' : 'h1';
+	return page({
+		title: 'vaazhthukal. Leave a good word, take one too.',
+		description: 'Write a good word for everyone, or send it privately to one person. No login, no real name.',
+		origin, path: '/', scripts: [first && 'write', wishes.length && 'wall'].filter(Boolean),
+		action: '<a class="button soft" href="/random" rel="nofollow">Random card</a>',
+		body: `${first ? composer(HOME) : ''}
+	<${heading} class="line below">${line}</${heading}>
+	${wishes.length ? `<ul class="wall" aria-label="All cards">${wishes.map(w => card(w, { tag: 'li', link: true, note: warmth(w.reactions) })).join('')}</ul>${popup}` : ''}
+	${older ? `<p class="more"><a class="button soft" href="/?before=${older}">Older cards</a></p>` : ''}`,
+	});
+}
+
+export function write(kind, origin, draft, error) {
+	const { path, title, description } = PAGES[kind];
+	return page({
+		title, description, origin, path, scripts: ['write'], action: '<a class="quiet" href="/">Close</a>', end: '',
+		body: composer(PAGES[kind], draft, error),
 	});
 }
 

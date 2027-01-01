@@ -1,8 +1,6 @@
 import { randomName } from '../public/common.js';
 
 export const MAX_TEXT = 600, MAX_NAME = 30;
-export const REACTIONS = { '❤️': 'Love', '🤗': 'Hug', '👏': 'Clap', '🙏': 'Thank you', '🎉': 'Celebrate' };
-
 export const DESIGNS = {
 	leaves: ['Leaves', 'mango'], festival: ['Festival', 'deep'], sun: ['Sunrise', 'pale'], flower: ['Jasmine', 'green'],
 	lamp: ['Lamp', 'deep'], mango: ['Mango', 'pale'], tea: ['Tea', 'mango'], palm: ['Coconut trees', 'green'],

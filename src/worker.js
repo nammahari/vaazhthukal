@@ -1,5 +1,6 @@
+import { REACTIONS } from '../public/common.js';
 import * as views from './views.js';
-import { cleanWish, problem, REACTIONS } from './wish.js';
+import { cleanWish, problem } from './wish.js';
 
 const PER_PAGE = 40, HANDFUL = 30, MAX_BODY = 10 * 1024, REPORTS_TO_HIDE = 3, NOTE_ID = 16;
 const ID_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
@@ -103,9 +104,7 @@ async function home({ env, url }) {
 	const before = Number(url.searchParams.get('before'));
 	const { results } = await env.DB.prepare(`SELECT *, ${COUNTS} FROM wishes WHERE hidden = 0 AND n < ? ORDER BY n DESC LIMIT ?`).bind(before || Number.MAX_SAFE_INTEGER, PER_PAGE + 1).all();
 	const wishes = results.slice(0, PER_PAGE).map(unpack);
-	const newest = wishes.slice(0, 3).map(w => w.id), isNew = w => newest.includes(w.id);
-	const deck = before ? [] : (await handful(env, 8)).sort((a, b) => isNew(a) - isNew(b)).slice(0, 3);
-	return html(views.home({ deck, wishes, origin: url.origin, older: results.length > PER_PAGE && wishes.at(-1).n }), 200, 10);
+	return html(views.home({ wishes, first: !before, origin: url.origin, older: results.length > PER_PAGE && wishes.at(-1).n }), 200, 10);
 }
 
 async function random({ env }) {
