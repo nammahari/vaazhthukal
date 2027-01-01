@@ -3,7 +3,7 @@ import { ART, fruit } from './art.js';
 import css from './style.css';
 import { DESIGNS, FIRST_DESIGN, keepEmoji, look, MAX_NAME, MAX_TEXT, oneLine, shorten } from './wish.js';
 
-export const DRAWING = 4;
+export const DRAWING = 5;
 export const pictureOf = id => `/w/${id}.png?v=${DRAWING}`;
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -150,7 +150,8 @@ export const picture = w => `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="robots" content="noindex"><title>${esc(by(w))}</title><style>${css}</style><script type="module" src="/picture.js"></script></head>
 <body class="picture">
-	${card({ ...w, text: keepEmoji(oneLine(w.text)) }, { note: '<span class="name">vaazhthukal.com</span>' })}
+	${card({ ...w, text: keepEmoji(oneLine(w.text)) })}
+	<p class="name">${fruit}vaazhthukal.com</p>
 </body>
 </html>`;
 

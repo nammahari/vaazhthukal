@@ -1,17 +1,24 @@
-const words = document.querySelector('.words');
+const words = document.querySelector('.words'), art = document.querySelector('.art:not(.hang)')?.getBoundingClientRect();
+const LARGEST = 180, SMALLEST = 24;
 
-function fits(size) {
-	words.style.fontSize = `${size}px`;
-	return words.scrollHeight <= words.clientHeight && words.scrollWidth <= words.clientWidth;
+const fits = () => words.scrollHeight <= words.clientHeight && words.scrollWidth <= words.clientWidth;
+
+function clear(size) {
+	if (!art) return true;
+	const text = document.createRange();
+	text.selectNodeContents(words);
+	return [...text.getClientRects()].every(line => line.right < art.left || line.bottom - size * .3 < art.top);
 }
 
-let small = 24, big = 400;
-fits(small);
+function grow(good) {
+	for (let size = LARGEST; size >= SMALLEST; size -= 2) {
+		words.style.fontSize = `${size}px`;
+		if (good(size)) return true;
+	}
+	return false;
+}
+
+words.style.fontSize = `${SMALLEST}px`;
 await document.fonts.ready;
-if (!fits(small)) words.style.overflowWrap = 'anywhere';
-while (big - small > 1) {
-	const size = (small + big) >> 1;
-	if (fits(size)) small = size;
-	else big = size;
-}
-fits(small);
+if (!fits()) words.style.overflowWrap = 'anywhere';
+grow(size => fits() && clear(size)) || grow(fits);

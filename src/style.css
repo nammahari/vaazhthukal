@@ -184,17 +184,18 @@ html:has(.popup[open]) { overflow: hidden; scrollbar-gutter: stable; }
 	.quiet:hover { text-decoration: underline; text-underline-offset: 4px; }
 }
 
-.picture { display: block; width: 1200px; height: 630px; min-height: 0; overflow: hidden; background: none; }
-.picture .card { height: 630px; gap: 24px; padding: 56px 72px 48px; border-radius: 0; }
-.picture .words { flex: 1; min-height: 0; overflow: hidden; align-content: safe center; line-height: 1.3; letter-spacing: -.025em; overflow-wrap: normal; text-wrap: pretty; }
-.picture .who { align-items: baseline; gap: 28px; padding-right: 200px; font-size: 34px; line-height: 1.3; }
-.picture .name { flex: none; padding: 0; font-size: 32px; }
-.picture .art { height: 170px; right: -10px; bottom: -24px; }
-.picture .art.leaves { right: -8px; bottom: -8px; }
-.picture .art.burst { height: 230px; right: -64px; bottom: -64px; }
-.picture .art.whole { height: 140px; right: 40px; bottom: 24px; }
+.picture { display: block; position: relative; width: 1200px; height: 630px; min-height: 0; overflow: hidden; background: #e1f0ca; color: #12301d; }
+.picture .card { position: absolute; inset: 40px 40px 120px; padding: 52px 64px 40px; border-radius: 48px; }
+.picture .words { flex: 1; min-height: 0; overflow: hidden; line-height: 1.25; letter-spacing: -.025em; overflow-wrap: normal; text-wrap: pretty; }
+.picture .who { font-size: 30px; padding-right: 240px; }
+.picture .art { height: 250px; right: -20px; bottom: -44px; }
+.picture .art.leaves { bottom: -10px; right: -10px; }
+.picture .art.burst { height: 290px; right: -96px; bottom: -96px; }
+.picture .art.whole { height: 220px; right: 32px; bottom: 28px; }
 .picture .art.hang { inset: 0 0 auto; height: auto; }
-.picture .card:has(.hang) { padding-top: 208px; }
+.picture .card:has(.hang) { padding-top: 190px; }
+.picture .s .art:not(.hang) { height: 110px; right: 32px; bottom: 24px; }
+.picture .name { position: absolute; left: 60px; bottom: 28px; font-size: 42px; }
 
 @media (max-width: 700px) {
 	:root { --edge: 16px; }
