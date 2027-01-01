@@ -18,15 +18,6 @@ function dress() {
 	card.querySelector('.art').replaceWith(pick.querySelector('.art').cloneNode(true));
 }
 
-async function send() {
-	const res = await fetch(form.action, { method: 'POST', body: new FormData(form) });
-	if (!res.redirected) return form.submit();
-	if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-		await navigator.share({ url: res.url.split('?')[0] }).catch(e => console.warn(e));
-	}
-	location.href = res.url;
-}
-
 if (nicknamed) name.placeholder = randomName();
 text.addEventListener('input', resize);
 text.addEventListener('keydown', e => {
@@ -38,10 +29,7 @@ form.addEventListener('submit', e => {
 	const isPublic = (button.getAttribute('formaction') ?? form.getAttribute('action')) === '/wish';
 	if (nicknamed) name.value = name.value.trim() || name.placeholder;
 	for (const b of buttons) b.disabled = true;
-	button.textContent = isPublic ? 'Posting…' : 'Making it…';
-	if (isPublic) return;
-	e.preventDefault();
-	send().catch(() => form.submit());
+	button.textContent = isPublic ? 'Posting…' : 'Creating…';
 });
 addEventListener('pageshow', () => {
 	buttons.forEach((b, i) => {
