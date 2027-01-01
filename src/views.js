@@ -83,7 +83,7 @@ export const cards = wishes => wishes.map(w => card(w)).join('');
 
 export function shared(w, { origin, secret, line, sender }) {
 	return page({
-		title: secret ? `A note from ${w.name}` : by(w),
+		title: secret ? `Vaazhthukal from ${w.name}` : by(w),
 		description: secret ? 'Someone wrote this for you.' : shorten(w.text, 160),
 		origin, path: `/w/${w.id}`, image: pictureOf(w.id), scripts: ['card'], secret, action: '',
 		body: `<h1 class="line">${line}</h1>
