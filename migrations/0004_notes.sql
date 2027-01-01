@@ -1,0 +1,10 @@
+ALTER TABLE wishes ADD COLUMN design TEXT;
+
+CREATE TABLE notes (
+	id TEXT PRIMARY KEY,
+	text TEXT NOT NULL,
+	name TEXT NOT NULL,
+	design TEXT,
+	created_at TEXT NOT NULL,
+	hidden INTEGER NOT NULL DEFAULT 0
+) WITHOUT ROWID;

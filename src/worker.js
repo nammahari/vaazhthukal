@@ -1,9 +1,9 @@
 import * as views from './views.js';
 import { cleanWish, problem, REACTIONS } from './wish.js';
 
-const PER_PAGE = 40, HANDFUL = 30, MAX_BODY = 10 * 1024, REPORTS_TO_HIDE = 3;
+const PER_PAGE = 40, HANDFUL = 30, MAX_BODY = 10 * 1024, REPORTS_TO_HIDE = 3, NOTE_ID = 16;
 const ID_LETTERS = 'abcdefghijkmnpqrstuvwxyz23456789';
-const COUNTS = '(SELECT json_group_object(emoji, c) FROM (SELECT emoji, COUNT(*) AS c FROM reactions WHERE wish_id = wishes.id GROUP BY emoji)) AS reactions';
+const COUNTS = '(SELECT json_group_object(emoji, c) FROM (SELECT emoji, COUNT(*) AS c FROM reactions WHERE wish_id = id GROUP BY emoji)) AS reactions';
 const SAFETY = {
 	'content-security-policy': "default-src 'self'; script-src 'self' https://cloud.umami.is; connect-src 'self' https://gateway.umami.is; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
 	'x-content-type-options': 'nosniff',
@@ -21,6 +21,8 @@ const missing = () => html(views.oops('No card here.', 'It was taken down, or th
 const log = (at, e) => console.error(JSON.stringify({ at, error: e.message, stack: e.stack }));
 const visitor = req => req.headers.get('cf-connecting-ip') ?? 'local';
 const fits = (req, max) => Number(req.headers.get('content-length') ?? NaN) <= max;
+const isNote = id => id.length === NOTE_ID;
+const tableOf = id => isNote(id) ? 'notes' : 'wishes';
 const allowed = async (limiter, key) => (await limiter.limit({ key })).success;
 
 export default {
@@ -47,10 +49,11 @@ function route(c) {
 		return Response.redirect(`https://${url.hostname.replace(/^www\./, '')}${path}${url.search}`, 301);
 	}
 
-	const [, id, rest = ''] = path.match(/^\/w\/([a-z2-9]{8})(\/card|\/report|\/react|\.png)?$/) ?? [];
+	const [, id, rest = ''] = path.match(/^\/w\/([a-z2-9]{8}|[a-z2-9]{16})(\/card|\/report|\/react|\.png)?$/) ?? [];
 	if (req.method === 'POST') {
 		if (req.headers.get('origin') !== url.origin) return new Response('Wrong origin', { status: 403 });
-		if (path === '/wish') return create(c);
+		if (path === '/wish') return create(c, 'post');
+		if (path === '/note') return create(c, 'note');
 		if (rest === '/report') return report(c, id);
 		if (rest === '/react') return react(c, id);
 		return missing();
@@ -59,7 +62,8 @@ function route(c) {
 
 	switch (path) {
 	case '/': return cached(c, () => home(c));
-	case '/write': return cached(c, () => html(views.write(url.origin), 200, 60));
+	case '/write': return cached(c, () => html(views.write('post', url.origin), 200, 60));
+	case '/note': return cached(c, () => html(views.write('note', url.origin), 200, 60));
 	case '/cards': return cached(c, async () => html(views.cards(await handful(c.env, HANDFUL)), 200, 10));
 	case '/random': return random(c);
 	}
@@ -85,12 +89,12 @@ const forget = ({ ctx, url }, ...paths) => ctx.waitUntil(Promise.all(paths.map(p
 
 const unpack = w => w && { ...w, reactions: JSON.parse(w.reactions) };
 
-const find = async (env, id) => unpack(await env.DB.prepare(`SELECT *, ${COUNTS} FROM wishes WHERE id = ? AND hidden = 0`).bind(id).first());
+const find = async (env, id) => unpack(await env.DB.prepare(`SELECT *, ${COUNTS} FROM ${tableOf(id)} WHERE id = ? AND hidden = 0`).bind(id).first());
 
 async function handful(env, count) {
 	const last = await env.DB.prepare('SELECT MAX(n) AS n FROM wishes WHERE hidden = 0').first('n');
 	if (!last) return [];
-	const near = env.DB.prepare(`SELECT id, text, name, ${COUNTS} FROM wishes WHERE hidden = 0 AND n >= ? ORDER BY n LIMIT 1`);
+	const near = env.DB.prepare(`SELECT id, text, name, design, ${COUNTS} FROM wishes WHERE hidden = 0 AND n >= ? ORDER BY n LIMIT 1`);
 	const found = await env.DB.batch(Array.from({ length: count }, () => near.bind(1 + Math.floor(Math.random() * last))));
 	return [...new Map(found.flatMap(r => r.results).map(w => [w.id, unpack(w)])).values()];
 }
@@ -109,9 +113,15 @@ async function random({ env }) {
 	return new Response(null, { status: 302, headers: { location: w ? `/w/${w.id}` : '/', 'cache-control': 'no-store' } });
 }
 
+function noteLine(params) {
+	if (params.has('new')) return 'Your note is ready. Now send it.';
+	if (params.has('reported')) return 'Reported. Thank you for looking out.';
+}
+
 async function wish({ env, url }, id) {
 	const w = await find(env, id);
 	if (!w) return missing();
+	if (isNote(id)) return html(views.note(w, url.origin, noteLine(url.searchParams)), 200, 60);
 	const others = (await handful(env, 5)).filter(o => o.id !== id).slice(0, 2);
 	const line = url.searchParams.has('new') ? 'It’s up. Now send it to someone.'
 		: url.searchParams.has('reported') ? 'Reported. Thank you for looking out.' : undefined;
@@ -123,24 +133,26 @@ async function card({ env }, id) {
 	return w ? html(views.picture(w), 200, 60) : missing();
 }
 
-async function create(c) {
+async function create(c, kind) {
 	const { req, env, ctx, url } = c;
 	if (!fits(req, MAX_BODY)) return html(views.oops('That’s a very long wish.', 'Go back and trim it a little.'), 413);
 	const form = await req.formData();
 	if (form.get('website')) return Response.redirect(url.origin, 303);
 
-	const w = cleanWish(form), wrong = problem(w);
-	if (wrong) return html(views.write(url.origin, w, wrong), 422);
+	const w = cleanWish(form, kind === 'note' ? 'Someone' : undefined), wrong = problem(w);
+	if (wrong) return html(views.write(kind, url.origin, w, wrong), 422);
 	if (!await allowed(env.LIMIT, `wish:${visitor(req)}`)) {
-		return html(views.write(url.origin, w, 'That’s a lot of kindness in one minute. Wait a little, then try again.'), 429);
+		return html(views.write(kind, url.origin, w, 'That’s a lot of kindness in one minute. Wait a little, then try again.'), 429);
 	}
 
-	const id = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => ID_LETTERS[b % 32]).join('');
-	await env.DB.prepare('INSERT INTO wishes (id, text, name, created_at) VALUES (?, ?, ?, ?)').bind(id, w.text, w.name, new Date().toISOString()).run();
-	forget(c, '/');
+	const id = newId(kind === 'note' ? NOTE_ID : 8);
+	await env.DB.prepare(`INSERT INTO ${tableOf(id)} (id, text, name, design, created_at) VALUES (?, ?, ?, ?, ?)`).bind(id, w.text, w.name, w.design, new Date().toISOString()).run();
+	if (kind === 'post') forget(c, '/');
 	ctx.waitUntil(draw(c, id).catch(e => log('draw', e)));
 	return Response.redirect(`${url.origin}/w/${id}?new`, 303);
 }
+
+const newId = length => Array.from(crypto.getRandomValues(new Uint8Array(length)), b => ID_LETTERS[b % 32]).join('');
 
 async function hash(env, ...parts) {
 	if (!env.SALT) throw new Error('SALT is not set');
@@ -170,12 +182,12 @@ async function report(c, id) {
 	if (await allowed(env.LIMIT, `report:${visitor(req)}`)) {
 		await env.DB.batch([
 			env.DB.prepare('INSERT INTO reports (wish_id, who) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(id, await hash(env, id, visitor(req))),
-			env.DB.prepare('UPDATE wishes SET hidden = 1 WHERE id = ?1 AND (SELECT COUNT(*) FROM reports WHERE wish_id = ?1) >= ?2').bind(id, REPORTS_TO_HIDE),
+			env.DB.prepare(`UPDATE ${tableOf(id)} SET hidden = 1 WHERE id = ?1 AND (SELECT COUNT(*) FROM reports WHERE wish_id = ?1) >= ?2`).bind(id, isNote(id) ? 1 : REPORTS_TO_HIDE),
 		]);
 	}
 	if (await find(env, id)) return Response.redirect(`${url.origin}/w/${id}?reported`, 303);
 	forget(c, '/', '/cards', `/w/${id}`, views.pictureOf(id));
-	return html(views.oops('Gone.', 'Enough people reported that one, so it’s been taken down.'));
+	return html(views.oops('Gone.', isNote(id) ? 'That note has been taken down.' : 'Enough people reported that one, so it’s been taken down.'));
 }
 
 const pictureKey = id => `v${views.DRAWING}/${id}.png`;

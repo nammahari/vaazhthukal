@@ -1,6 +1,7 @@
 # vaazhthukal
 
-A stack of cards with good words from strangers. Read one, share it, write one for whoever comes next.
+A stack of cards with good words from strangers. Read one, share it, write one for whoever comes next,
+or send one person a private note.
 No login, no real name. Runs on a single Cloudflare Worker with D1, R2 and Browser Rendering.
 
 ## Run it
@@ -36,11 +37,14 @@ npx wrangler d1 execute DB --remote --command "UPDATE wishes SET hidden = 1 WHER
 | `src/views.js` | All HTML, drawn on the server |
 | `src/wish.js` | Cleaning and checking what people write, and how each card looks |
 | `src/art.js`, `src/style.css` | Drawings and styles |
-| `public/deck.js` | Flicking through cards, reactions, sharing |
-| `public/write.js` | The card you write on |
+| `public/card.js` | Reactions and sharing |
+| `public/deck.js` | Flicking through cards |
+| `public/write.js` | The card you write on, and picking its design |
 
 Reading, writing and reporting work without JavaScript. There are no runtime dependencies.
 
+- Private notes live in their own table, `notes`, and have longer ids. They never reach the wall, search engines or analytics. Anyone with the link can read one, and a single report takes it down.
+- To add a card design, draw it in `src/art.js` and name it in `DESIGNS` in `src/wish.js`.
 - When the look of a card changes, raise `DRAWING` in `src/views.js` so chat apps fetch new pictures.
 - Reports and reactions store only salted hashes, never an address or a browser id.
 - Reactions are limited to ones that can't be used to mock somebody.

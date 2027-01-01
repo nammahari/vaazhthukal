@@ -3,16 +3,25 @@ import { randomName } from '../public/common.js';
 export const MAX_TEXT = 600, MAX_NAME = 30;
 export const REACTIONS = { '❤️': 'Love', '🤗': 'Hug', '👏': 'Clap', '🙏': 'Thank you', '🎉': 'Celebrate' };
 
+export const DESIGNS = {
+	leaves: ['Leaves', 'mango'], festival: ['Festival', 'deep'], sun: ['Sunrise', 'pale'], flower: ['Jasmine', 'green'],
+	lamp: ['Lamp', 'deep'], mango: ['Mango', 'pale'], tea: ['Tea', 'mango'], palm: ['Coconut trees', 'green'],
+	moon: ['Good night', 'deep'], kite: ['Kite', 'pale'], rain: ['Rain', 'green'], lotus: ['Lotus', 'deep'],
+	bird: ['Bird', 'mango'], balloons: ['Balloons', 'green'], kolam: ['Kolam', 'mango'], butterfly: ['Butterfly', 'pale'],
+};
+export const FIRST_DESIGN = 'leaves';
+
 const TONES = ['pale', 'mango', 'green', 'pale', 'deep'], ARTS = ['mango', 'leaves', 'flower'];
 const CONTROLS = /[\u0000-\u0009\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g;
 const PHONE = /(?:\d[\s().-]{0,2}){10,}/;
 const LINK = /https?:|www\.|\w\.(?:com|net|org|xyz|shop|top)\b/i;
 
-export function cleanWish(form) {
+export function cleanWish(form, nobody = randomName()) {
 	const field = name => String(form.get(name) ?? '');
 	return {
 		text: field('text').replace(/\r\n?/g, '\n').replace(CONTROLS, ' ').replace(/\n{3,}/g, '\n\n').trim(),
-		name: oneLine(field('name').replace(CONTROLS, ' ')).trim() || randomName(),
+		name: oneLine(field('name').replace(CONTROLS, ' ')).trim() || nobody,
+		design: Object.hasOwn(DESIGNS, field('design')) ? field('design') : FIRST_DESIGN,
 	};
 }
 
@@ -33,7 +42,8 @@ export function shorten(text, max) {
 	return chars.length > max ? `${chars.slice(0, max - 1).join('').trimEnd()}…` : chars.join('');
 }
 
-export function look(id, tone) {
+export function look({ id, design }, tone) {
+	if (design) return { tone: DESIGNS[design][1], art: design };
 	let sum = 0;
 	for (const c of id) sum = (sum * 31 + c.charCodeAt(0)) % 997;
 	tone ??= TONES[sum % TONES.length];

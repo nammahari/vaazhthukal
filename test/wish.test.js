@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { size } from '../public/common.js';
-import { cleanWish, look, problem, REACTIONS, shorten } from '../src/wish.js';
+import { ART } from '../src/art.js';
+import { cleanWish, DESIGNS, FIRST_DESIGN, look, problem, REACTIONS, shorten } from '../src/wish.js';
 
 const wish = fields => cleanWish(new Map(Object.entries(fields)));
 
 test('cleans what people type', () => {
-	assert.deepEqual(wish({ text: '  hello\r\n\r\n\r\n\r\nthere\u202e\u0000  ', name: '  Ripe \n Mango ' }), { text: 'hello\n\nthere', name: 'Ripe Mango' });
+	assert.deepEqual(wish({ text: '  hello\r\n\r\n\r\n\r\nthere\u202e\u0000  ', name: '  Ripe \n Mango ' }), { text: 'hello\n\nthere', name: 'Ripe Mango', design: FIRST_DESIGN });
 });
 
 test('gives everyone a name', () => assert.match(wish({ text: 'hi', name: '  ' }).name, /^\S+ \S/));
@@ -30,12 +31,20 @@ test('says what is wrong', () => {
 test('shortens without cutting an emoji in half', () => assert.equal(shorten('🎉🎉🎉🎉', 3), '🎉🎉…'));
 
 test('a wish keeps its card and size', () => {
-	assert.deepEqual(look('treeaaa2'), look('treeaaa2'));
+	assert.deepEqual(look({ id: 'treeaaa2' }), look({ id: 'treeaaa2' }));
 	assert.deepEqual([12, 100, 200, 600].map(size), ['xl', 'l', 'm', 's']);
 });
 
 test('a mango never lands on a mango card', () => {
-	for (let i = 0; i < 50; i++) assert.notEqual(look(`tree${i}`, 'mango').art, 'mango');
+	for (let i = 0; i < 50; i++) assert.notEqual(look({ id: `tree${i}` }, 'mango').art, 'mango');
 });
 
 test('reactions are only the kind ones', () => assert.deepEqual(Object.keys(REACTIONS), ['❤️', '🤗', '👏', '🙏', '🎉']));
+
+test('every design has a drawing', () => assert.deepEqual(Object.keys(DESIGNS).sort(), Object.keys(ART).sort()));
+
+test('a chosen design stays, a made-up one does not', () => {
+	assert.deepEqual(look({ id: 'treeaaa2', design: 'moon' }, 'pale'), { tone: 'deep', art: 'moon' });
+	assert.equal(wish({ text: 'hi', design: 'moon' }).design, 'moon');
+	assert.equal(wish({ text: 'hi', design: 'constructor' }).design, FIRST_DESIGN);
+});

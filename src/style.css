@@ -48,6 +48,10 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .a3 { fill: var(--a3); }
 .twig, .rib { fill: none; stroke: var(--a3); stroke-width: 6; stroke-linecap: round; }
 .rib { stroke: var(--bg, none); stroke-width: 2; }
+.trunk, .string, .line, .ray, .steam { fill: none; stroke: var(--a1); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.trunk, .string { stroke: var(--fg); }
+.string { stroke-width: 2.5; }
+.ray { stroke-width: 9; }
 .fruit { --a1: var(--mango); --a2: #6fa04a; --a3: #6fa04a; display: block; flex: none; }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 20px var(--edge); }
@@ -65,7 +69,10 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .who > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .art { position: absolute; right: -14px; bottom: -22px; height: 118px; pointer-events: none; }
 .art.leaves { right: -10px; bottom: -10px; }
-.art.flower { right: -46px; bottom: -46px; height: 138px; }
+.art.burst { right: -46px; bottom: -46px; height: 138px; }
+.art.hang { inset: 0 0 auto; width: 100%; height: auto; }
+.card:has(.hang) { padding-top: 72px; }
+.art.whole { right: 16px; bottom: 14px; }
 
 .table { width: min(640px, 100% - 32px); margin: 0 auto; }
 .deck { position: relative; display: grid; margin-top: 36px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
@@ -85,8 +92,11 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .deck .who, .write .who { font-size: 18px; min-height: 48px; padding-right: 150px; }
 .deck .art, .write .art { height: 190px; right: -20px; bottom: -34px; }
 .deck .art.leaves, .write .art.leaves { height: 180px; right: -10px; bottom: -10px; }
-.deck .art.flower { height: 220px; right: -73px; bottom: -73px; }
-.deck .s .art { display: none; }
+.deck .art.burst, .write .art.burst { height: 220px; right: -73px; bottom: -73px; }
+.deck .art.whole, .write .art.whole { height: 166px; right: 24px; bottom: 20px; }
+.deck .art.hang, .write .art.hang { inset: 0 0 auto; height: auto; }
+.deck .card:has(.hang), .write .card:has(.hang) { padding-top: 124px; }
+.deck .s .art:not(.hang), .write .s .art:not(.hang) { height: 84px; right: 20px; bottom: 16px; }
 
 .acts { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 36px; }
 .go { display: flex; gap: 8px; }
@@ -100,6 +110,9 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .react .count:empty { display: none; }
 .small { display: flex; justify-content: space-between; margin-top: 8px; }
 .small form { margin-left: auto; }
+.private { margin-top: 12px; text-align: center; }
+.deck.one-card .card { cursor: auto; }
+.deck.one-card { user-select: auto; -webkit-user-select: auto; }
 
 .wall { columns: 3 320px; column-gap: 16px; list-style: none; max-width: 1344px; margin: 0 auto; padding: 72px var(--edge) 0; }
 .wall .card { break-inside: avoid; min-height: 190px; margin-bottom: 16px; padding-bottom: 20px; transition: transform .25s var(--ease); }
@@ -120,9 +133,17 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .write ::placeholder { color: inherit; opacity: .62; }
 .write .card input { flex: 1; min-width: 0; padding: 8px 0; background: none; border: 0; border-bottom: 2px solid; border-radius: 0; font-weight: 500; text-overflow: ellipsis; }
 .write .card input::placeholder { opacity: 1; }
+.write.note .card input::placeholder { opacity: .62; }
 .write .acts { margin-top: 24px; }
 .write .error { font-weight: 500; }
 .write .error:empty, #left:empty { display: none; }
+.picks { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; border: 0; min-width: 0; }
+.pick { position: relative; height: 56px; overflow: hidden; border-radius: 14px; background: var(--bg); cursor: pointer; transition: transform .16s var(--ease); }
+.pick:active { transform: scale(.95); }
+.pick:has(:checked) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.pick:has(:focus-visible) { outline: 3px dashed var(--ink); outline-offset: 2px; }
+.write .pick .art:not(.hang) { inset: 7px 0 0; width: 100%; height: 42px; }
+.write .pick .art.hang { width: 200%; }
 #left { color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .oops { max-width: 720px; margin: 0 auto; padding: 12vh var(--edge); }
@@ -140,6 +161,8 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .two { --word: url(/word-2.svg); --shape: 250 / 72.8; }
 .dot { position: absolute; bottom: calc(100% - .6vw); width: 8vw; margin-left: -3.4vw; transform-origin: 40% 100%; }
 .dot:focus-visible { border-radius: 40%; }
+.pair { display: flex; flex-wrap: wrap; gap: 8px; }
+.button.outline { background: none; color: inherit; box-shadow: inset 0 0 0 2px; }
 .end .by { margin: 32px 0 0; font-size: 16px; }
 .by a { display: inline-block; padding: 12px 0; color: #e9f6d2; font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
 
@@ -158,8 +181,15 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 .picture .who { font-size: 30px; padding-right: 240px; }
 .picture .art { height: 250px; right: -20px; bottom: -44px; }
 .picture .art.leaves { bottom: -10px; right: -10px; }
-.picture .art.flower { height: 290px; right: -96px; bottom: -96px; }
-.picture .s .art { display: none; }
+.picture .art.burst { height: 290px; right: -96px; bottom: -96px; }
+.picture .art.whole { height: 220px; right: 32px; bottom: 28px; }
+.picture .art.hang { inset: 0 0 auto; height: auto; }
+.picture .card:has(.hang) { padding-top: 190px; }
+.picture .hang ~ .words { -webkit-line-clamp: 4; font-size: 27px; }
+.picture .m .hang ~ .words { -webkit-line-clamp: 4; font-size: 34px; }
+.picture .l .hang ~ .words { -webkit-line-clamp: 3; font-size: 50px; }
+.picture .xl .hang ~ .words { -webkit-line-clamp: 2; font-size: 80px; }
+.picture .s .art:not(.hang) { height: 110px; right: 32px; bottom: 24px; }
 .picture .name { position: absolute; left: 60px; bottom: 28px; font-size: 42px; }
 
 @media (max-width: 700px) {
@@ -179,7 +209,10 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 	.deck .who, .write .who { font-size: 16px; padding-right: 110px; }
 	.deck .art, .write .art { height: 136px; right: -14px; bottom: -24px; }
 	.deck .art.leaves, .write .art.leaves { height: 130px; }
-	.deck .art.flower { height: 160px; right: -53px; bottom: -53px; }
+	.deck .art.burst, .write .art.burst { height: 160px; right: -53px; bottom: -53px; }
+	.deck .art.whole, .write .art.whole { height: 120px; right: 16px; bottom: 16px; }
+	.deck .card:has(.hang), .write .card:has(.hang) { padding-top: 84px; }
+	.picks { grid: 56px 56px / auto-flow 72px; margin: 10px -16px 0; padding: 6px 16px; overflow-x: auto; scrollbar-width: none; }
 	.table .acts:has(.go) { flex-direction: column; align-items: stretch; margin-top: 28px; }
 	.react { justify-content: space-between; }
 	.react button { flex: 1; padding: 0 6px; }
@@ -198,8 +231,8 @@ h1, h2, .name, .words { font-family: Arima, Geist, sans-serif; }
 }
 
 @media (max-width: 360px) {
-	.write .art { display: none; }
-	.write .who { padding-right: 0; }
+	.write .card .art:not(.hang) { height: 84px; }
+	.write .who { padding-right: 60px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
